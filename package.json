@@ -10,6 +10,10 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/smoke.mjs"
+    "test": "node --test test/smoke.mjs",
+    "build:exe": "node scripts/build-exe.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+// import.meta.url is empty when the server is bundled to CJS for the .exe build
+const MODULE_URL = import.meta.url;
+const ROOT = MODULE_URL ? path.dirname(fileURLToPath(MODULE_URL)) : process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "public");
 const UPSTREAM = "https://api.guerrillamail.com/ajax.php";
 const USER_AGENT = "TempBox/1.0 (local disposable inbox)";
@@ -137,7 +139,7 @@ async function getMessage(sid, id, res) {
   });
 }
 
-async function serveStatic(req, res, pathname) {
+async function serveStatic(req, res, pathname, assets) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" });
     res.end("Method not allowed");
@@ -150,27 +152,34 @@ async function serveStatic(req, res, pathname) {
     throw new HttpError(400, "Bad path.");
   }
   if (rel === "/") rel = "/index.html";
-  const file = path.resolve(PUBLIC_DIR, "." + rel);
-  if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) {
-    throw new HttpError(404, "Not found.");
+
+  let data = null;
+  if (assets) {
+    if (Object.hasOwn(assets, rel)) data = Buffer.from(assets[rel], "utf8");
+  } else {
+    const file = path.resolve(PUBLIC_DIR, "." + rel);
+    if (file === PUBLIC_DIR || file.startsWith(PUBLIC_DIR + path.sep)) {
+      try {
+        data = await readFile(file);
+      } catch {
+        data = null;
+      }
+    }
   }
-  let data;
-  try {
-    data = await readFile(file);
-  } catch {
+  if (!data) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("Not found");
     return;
   }
   res.writeHead(200, {
-    "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+    "content-type": MIME[path.extname(rel).toLowerCase()] || "application/octet-stream",
     "content-length": data.length,
     "cache-control": "no-cache",
   });
   res.end(req.method === "HEAD" ? undefined : data);
 }
 
-async function route(req, res) {
+async function route(req, res, assets) {
   const { pathname } = new URL(req.url, "http://localhost");
 
   if (pathname === "/api/inbox") {
@@ -196,13 +205,14 @@ async function route(req, res) {
   }
 
   if (pathname.startsWith("/api/")) throw new HttpError(404, "Unknown API endpoint.");
-  await serveStatic(req, res, pathname);
+  await serveStatic(req, res, pathname, assets);
 }
 
-export function createAppServer() {
+// `assets` maps URL paths (e.g. "/index.html") to file contents; when omitted, public/ is read from disk.
+export function createAppServer(assets = null) {
   return createServer(async (req, res) => {
     try {
-      await route(req, res);
+      await route(req, res, assets);
     } catch (err) {
       if (res.headersSent) {
         res.destroy();
@@ -233,4 +243,4 @@ export function start() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start();
+if (process.argv[1] && MODULE_URL && path.resolve(process.argv[1]) === fileURLToPath(MODULE_URL)) start();

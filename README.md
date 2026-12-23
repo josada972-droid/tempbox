@@ -14,10 +14,33 @@ Generate a temporary address, copy it, and watch mail arrive on its own. When th
 - **Safe reading** — HTML emails render inside a sandboxed frame with scripts, remote images, remote styles and forms blocked, so tracking pixels and malicious markup can't run.
 - **Stays put** — your address, timer and read state survive a page reload via `localStorage`.
 - **Works on phones** — single responsive page, keyboard accessible, respects `prefers-reduced-motion`.
+- **Ships as a single .exe** — `TempBox.exe` for Windows embeds the Node runtime, the server and the whole UI. No install, no Node required.
 
-## Run it
+## Windows .exe
 
-Requires **Node.js 20 or newer**. Nothing to install.
+Download **[TempBox.exe](https://github.com/josada972-droid/tempbox/releases/latest)** and double-click it. No installation and no Node.js needed.
+
+- A console window opens with the address; your default browser opens `http://127.0.0.1:3000`. If port 3000 is busy, the next free port up to 3010 is used.
+- **Keep the console window open** while you use the app — closing it stops the inbox.
+- Options: run `TempBox.exe --no-open` to skip launching the browser. `PORT` and `HOST` environment variables work the same as with `npm start`.
+- The .exe is about 96 MB (it carries the Node.js 26 runtime) and is **unsigned**, so Windows SmartScreen may warn the first time: choose *More info → Run anyway*. It currently uses the default Node.js icon.
+- Built for 64-bit Windows. The executable is not committed to git; it is attached to each GitHub release.
+
+### Build the .exe yourself
+
+Requires Node.js 26 or newer (for `node --build-sea`) and `npm install` for the one build-time dev dependency, esbuild.
+
+```bash
+npm install
+npm run build:exe
+# → dist/TempBox.exe
+```
+
+How the build works: `scripts/build-exe.mjs` bundles `scripts/sea-entry.mjs` (the server plus `public/` files inlined as strings via esbuild's text loader) into one CommonJS file, then runs `node --build-sea build/sea-config.json` to fuse that bundle with the running `node.exe`. At runtime the server serves the embedded assets from memory instead of reading `public/` from disk.
+
+## Run it from source
+
+Requires **Node.js 20 or newer**. Nothing to install to run the app itself.
 
 ```bash
 npm start
@@ -50,6 +73,9 @@ public/
   style.css           dark theme
   app.js              state, timer, polling, reader
   render.js           builds the sandboxed srcdoc for an email body
+scripts/
+  sea-entry.mjs       launcher used only by the .exe build (embedded assets, port fallback, opens browser)
+  build-exe.mjs       bundles everything with esbuild, then calls `node --build-sea`
 test/
   smoke.mjs           node:test suite
 ```
@@ -76,6 +102,7 @@ Errors are returned as `{ "error": "message" }` with an appropriate status code.
 - **Polling, not push.** New mail shows up within ~8 seconds (or immediately when you hit refresh / return to the tab).
 - **Images and remote CSS are blocked** when reading mail, so HTML emails render as text and inline styles only. That's deliberate.
 - **No accounts, no database.** The only storage is your browser's `localStorage`.
+- **The .exe is Windows-only and unsigned.** It runs the same code as `npm start`; it just bundles Node.js inside it. Expect a SmartScreen prompt on first launch.
 - **Don't use it for anything you care about** — banking, password resets for important accounts, or mail you need to keep.
 
 ## License
