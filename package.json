@@ -1,0 +1,15 @@
+{
+  "name": "tempbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Disposable 10-minute email inbox — a local web app powered by Guerrilla Mail.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/smoke.mjs"
+  }
+}

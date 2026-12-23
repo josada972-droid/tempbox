@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TempBox — 10-minute email</title>
+  <meta name="description" content="A disposable email inbox that lives for 10 minutes. Generate a temporary address, receive mail, and read it safely. Runs locally.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0d0a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c9f661'/%3E%3Cpath d='M14 22a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z' fill='none' stroke='%2311160a' stroke-width='4'/%3E%3Cpath d='m16 24 16 11 16-11' fill='none' stroke='%2311160a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#inbox-card">Skip to inbox</a>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="TempBox home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m4 8 8 5.5L20 8"/></svg>
+      </span>
+      <span class="brand-name">tempbox</span>
+    </a>
+    <span class="tag">10-minute email</span>
+  </header>
+
+  <main>
+    <section class="card addr" id="address-card" data-expired="false" aria-labelledby="addr-title">
+      <div class="addr-head">
+        <h1 class="eyebrow" id="addr-title">Your temporary address</h1>
+        <div class="timer" id="timer" data-state="idle" aria-label="Time remaining">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span id="timer-text" role="timer">--:--</span>
+        </div>
+      </div>
+
+      <div class="addr-row">
+        <div class="address is-placeholder" id="address" tabindex="0">Generating…</div>
+        <button class="btn primary" id="copy-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span id="copy-label">Copy</span>
+        </button>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <p class="expire-note" id="expire-note" hidden>Time's up. This inbox is paused — add 10 minutes or start fresh.</p>
+
+      <div class="addr-actions">
+        <div class="btn-group">
+          <button class="btn ghost" id="new-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New address
+          </button>
+          <button class="btn ghost" id="extend-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            Add 10 min
+          </button>
+        </div>
+        <form class="user-form" id="user-form" autocomplete="off" novalidate>
+          <label class="sr-only" for="user-input">Custom username</label>
+          <span class="user-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+            <input id="user-input" name="username" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="pick-a-name" aria-describedby="user-hint">
+          </span>
+          <button class="btn ghost" id="user-btn" type="submit" title="Replaces your current inbox with this name">Set name</button>
+          <span class="sr-only" id="user-hint">3 to 30 letters, numbers, dots, dashes or underscores. Setting a name replaces your current inbox.</span>
+        </form>
+      </div>
+    </section>
+
+    <section class="card inbox" id="inbox-card" aria-labelledby="inbox-title">
+      <div class="inbox-head">
+        <div class="inbox-title-wrap">
+          <h2 class="inbox-title" id="inbox-title">Inbox</h2>
+          <span class="pill" id="count-pill" aria-label="0 messages">0</span>
+        </div>
+        <div class="inbox-tools">
+          <span class="status" id="status" data-mode="pending" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Connecting…</span>
+          </span>
+          <button class="icon-btn" id="refresh-btn" type="button" aria-label="Check for new mail" title="Check for new mail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="list-view">
+        <ul class="mail-list" id="mail-list" aria-live="polite" aria-relevant="additions"></ul>
+        <div class="empty" id="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <span class="ring"></span>
+            <span class="ring"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m4 8 8 5.5L20 8"/></svg>
+          </div>
+          <p class="empty-title" id="empty-title">Waiting for your first email</p>
+          <p class="empty-sub" id="empty-sub">Send something to your address above. It will show up here on its own — no need to refresh.</p>
+        </div>
+      </div>
+
+      <article class="reader" id="reader-view" aria-labelledby="reader-subject" hidden>
+        <div class="reader-top">
+          <button class="btn ghost small" id="back-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+            Inbox
+          </button>
+        </div>
+        <h2 class="reader-subject" id="reader-subject" tabindex="-1">Loading message…</h2>
+        <dl class="reader-meta">
+          <div><dt>From</dt><dd id="reader-from"></dd></div>
+          <div><dt>To</dt><dd id="reader-to"></dd></div>
+          <div><dt>Received</dt><dd id="reader-date"></dd></div>
+        </dl>
+        <p class="reader-att" id="reader-att" hidden>This message has attachments. They aren't shown here — open it in a full mail client if you need them.</p>
+        <p class="reader-error" id="reader-error" role="alert" hidden></p>
+        <div class="frame-wrap" id="frame-wrap" hidden>
+          <iframe id="reader-frame" title="Email content" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+        </div>
+      </article>
+    </section>
+
+    <footer class="foot">
+      <p>Mail is delivered through Guerrilla Mail's public API. Don't use a temporary inbox for anything you want to keep.</p>
+      <p><a href="https://github.com/josada972-droid/tempbox" target="_blank" rel="noopener noreferrer">Source on GitHub</a></p>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
